@@ -30,7 +30,7 @@ The screenshots use stock Sailfish ambiences; notifications, calendar entries, a
 - **Double tap on empty space:** turns the display off and locks, like the stock Top menu lock button (off by default).
 - **Loading screen:** while an app starts, its icon, name and a spinner show until the app's window appears (tap to hide; hides by itself after 10 s).
 - On Home the status bar uses the Home text colour and hides its clock (Home has its own). Optionally it stays hidden until you touch Home. Elsewhere it stays as it is.
-- The status bar shows an icon for each app with notifications, after its left icons (Settings → Appearance → Notification icons). It's the same status bar on Home, the second page and the Top menu; the lock screen keeps its stock one.
+- The status bar shows an icon for each app with notifications, after its left icons (Settings → Appearance → Notification icons). It's the same status bar on Home, the second page and the Top menu; the lock screen keeps its stock one. The optional status bar in the Top menu shows none (the notifications are listed right below it).
 
 ## Second page
 
@@ -86,6 +86,7 @@ All values are stored in dconf under `/desktop/lipstick-jolla-home/ada_home/`.
 | | Hide status bar (on Home; touching Home shows it for a moment) | Off | `hide_status_bar` |
 | | Hide status bar clock (on Home only; in apps it stays) | On | `hide_status_clock` |
 | | Notification icons (in the status bar: an icon for each app with notifications) | On | `status_notifications` |
+| | Status bar in Top menu (with time and date) | Off | `top_menu_status_bar` |
 | | Hide alarm bell (in the status bar; alarms stay listed on the second page) | Off | `hide_alarm_bell` |
 | | Auto show keyboard (in the app list) | On | `auto_keyboard` |
 | Gestures | Swipe left app, Swipe right app | Calculator, Contacts | `swipe_left_app`, `swipe_right_app` |
@@ -102,6 +103,7 @@ Chosen apps are stored as `.desktop` file paths: `slot_apps`, `slot_names` (rena
 - A **Notifications** section below the toggles, with **Clear all** (unless they're set to the second page). Notifications, including the feeds of accounts like Mastodon and Nextcloud (below the notifications), can be swiped away directly (stock Sailfish needs a long-press first). Removing a Nextcloud item also deletes it on the server, as in stock. Hidden while the device is locked. While you pull the menu down, the section is uncovered from the top (newest first) as the menu's edge moves down.
 - The big lock button at the top is gone (the power key locks). Long-pressing the power key still shows power off / reboot there.
 - The gear (Organize, Top menu settings) sits at the right end of the Notifications line instead of its own row.
+- Optionally a **status bar** in the empty strip at the top (Settings → Appearance → Status bar in Top menu): battery and time left of the camera, the date (`dd.MM.`) right of it, before the network icons. The date hides when more status icons would push it into the camera.
 
 ## Install
 
@@ -159,7 +161,7 @@ Patchmanager applies the active patches one after another. Two patches can chang
 
 **What to expect from other patches** (not tested unless listed above):
 
-- **Status bar patches** should work: AdaHome changes no status bar file. On Home it only sets the status bar colour and hides the status bar clock (and optionally the alarm bell) at runtime; the notification icons are added to the status bar's left icons at runtime too. A patch that replaces the clock or the alarm icon with its own item may stay visible on Home.
+- **Status bar patches** should work: AdaHome changes no status bar file. On Home it only sets the status bar colour and hides the status bar clock (and optionally the alarm bell) at runtime; the notification icons are added to the status bar's left icons at runtime too. A patch that replaces the clock or the alarm icon with its own item may stay visible on Home. The optional Top menu status bar is a second copy of the stock one, so a patch's changes should show there too; if the patch already puts a clock after the battery, that clock is used instead of AdaHome's.
 - **App Grid, Silica and app patches** don't touch the files AdaHome changes.
 - **Events view patches:** Home replaces the Events list (it stays only on the lock screen), so anything a patch adds to the Events view won't show on Home.
 - **Cover patches:** changes to the cover itself (`SwitcherItem.qml`) should work. Patches that change the covers page layout (`Switcher.qml`) may conflict.
@@ -196,7 +198,7 @@ Patchmanager serves patched copies of the homescreen's QML (`/usr/share/lipstick
 - adds the Home page (`eventsview/HomeFavourites.qml`, `HomeAppPicker.qml`, `HomeSettings*.qml`, `HomeTextShadow.qml`) to the Events window (`eventsview/EventsWindow.qml`); the stock Events list stays for the lock screen. The loading screen is part of the Home page and follows the covers page's own launch tracking
 - adds weather, active alarms and calendar above the covers (`switcher/CoversWidgets.qml`, `switcher/CoversAlarms.qml`, `switcher/Switcher.qml`)
 - adds the notifications to the Top menu (`topmenu/TopMenuNotifications.qml`, `topmenu/TopMenu.qml`, `notifications/*`), or to the second page (`switcher/CoversNotifications.qml`), both with the stock notification and account feed lists. Outside the stock Events window the feed list needs a few workarounds: a stand-in for `eventsWindowLoader` (a lipstick object only the Events window has), its own check for removable feed groups (`notifications/AdaFeeds.js`; the Nextcloud plugin's own flag can stay off, so stock Clear all skipped it), and in `eventsview/EventFeedList.qml` a `viewVisible` property plus `showingInActiveView` for the feeds (without it the Nextcloud feed never reloaded new items). In the Top menu, feed items get draggable while the menu is open, so they swipe away directly like notifications
-- leaves the status bar files alone: the Home page sets the status bar's colour, hides its clock (and optionally the whole bar) while Home is shown, optionally hides the alarm bell, and adds the notification icons after the status bar's left icons, all at runtime, so status bar patches still apply. If a patch rebuilds the status bar so the clock or the bell can't be found, they just stay visible (and the notification icons don't show). The lock screen has its own status bar and isn't changed
+- leaves the status bar files alone: the Home page sets the status bar's colour, hides its clock (and optionally the whole bar) while Home is shown, optionally hides the alarm bell, and adds the notification icons after the status bar's left icons, all at runtime, so status bar patches still apply. If a patch rebuilds the status bar so the clock or the bell can't be found, they just stay visible (and the notification icons don't show). The lock screen has its own status bar and isn't changed. The optional Top menu status bar (`topmenu/TopMenuStatusBar.qml`) is another copy of the stock status bar; the time and date are put into its icon rows at runtime
 
 ## Build
 

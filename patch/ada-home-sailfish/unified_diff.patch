@@ -1444,7 +1444,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettingsChoice.qml 
 diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml
 --- /dev/null
 +++ b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml
-@@ -0,0 +1,291 @@
+@@ -0,0 +1,299 @@
 +/*
 + * ada-home-sailfish: Home settings (opened by long-pressing empty space).
 + * Values live in dconf under /desktop/lipstick-jolla-home/ada_home/
@@ -1483,6 +1483,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml b/usr/
 +    ConfigurationValue { id: hideAlarmBell; key: settings._path + "hide_alarm_bell"; defaultValue: false }
 +    ConfigurationValue { id: hideStatusClock; key: settings._path + "hide_status_clock"; defaultValue: true }
 +    ConfigurationValue { id: statusNotifications; key: settings._path + "status_notifications"; defaultValue: true }
++    ConfigurationValue { id: topMenuStatusBar; key: settings._path + "top_menu_status_bar"; defaultValue: false }
 +    ConfigurationValue { id: weatherHeader; key: settings._path + "weather_header"; defaultValue: true }
 +    ConfigurationValue { id: smallCovers; key: settings._path + "small_covers"; defaultValue: true }
 +    ConfigurationValue { id: notificationsPlace; key: settings._path + "notifications_place"; defaultValue: 0 }
@@ -1694,6 +1695,13 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml b/usr/
 +                description: "In the status bar: an icon for each app with notifications"
 +                checked: statusNotifications.value
 +                onToggled: statusNotifications.value = !statusNotifications.value
++            }
++
++            HomeSettingsSwitch {
++                label: "Status bar in Top menu"
++                description: "With time and date, at the top of the Top menu"
++                checked: topMenuStatusBar.value
++                onToggled: topMenuStatusBar.value = !topMenuStatusBar.value
 +            }
 +
 +            HomeSettingsSwitch {
@@ -3435,7 +3443,46 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenuNotifications.qml b
 diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml
 --- a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml
 +++ b/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml
-@@ -146,7 +146,9 @@
+@@ -135,18 +135,44 @@
+ 
+         width: parent.width
+ 
++        // ada-home-sailfish: optionally the status bar (with the date) instead
++        // of the empty strip around the camera cutout; slides in with the
++        // menu's edge like the rows below
+         Item {
+             id: topPadding
+ 
+-            width: 1
+-            height: Lipstick.compositor.topmostWindowOrientation === Qt.PortraitOrientation
+-                    && Screen.topCutout.height > 0
+-                    ? (Screen.topCutout.height + Theme.paddingSmall) : 0
++            width: parent.width
++            height: topMenuStatusBar.item
++                    ? topMenuStatusBar.item.height
++                    : (Lipstick.compositor.topmostWindowOrientation === Qt.PortraitOrientation
++                       && Screen.topCutout.height > 0
++                       ? (Screen.topCutout.height + Theme.paddingSmall) : 0)
++            clip: topMenuStatusBar.y < 0
++
++            ConfigurationValue {
++                id: topMenuStatusBarConfig
++
++                key: "/desktop/lipstick-jolla-home/ada_home/top_menu_status_bar"
++                defaultValue: false
++            }
++
++            Loader {
++                id: topMenuStatusBar
++
++                width: parent.width
++                y: Math.min(0, -height + topMenu.offset)
++                active: topMenuStatusBarConfig.value
++                sourceComponent: TopMenuStatusBar {
++                    active: topMenu.exposed
++                }
++            }
+         }
  
          Item {
              width: topMenu.width
@@ -3446,7 +3493,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
  
              states: [
                  State {
-@@ -245,7 +247,7 @@
+@@ -245,7 +271,7 @@
                  y: Math.min(0, -height - topPadding.height + topMenu.offset)
                  width: topMenu.width
                  height: topMenu.itemSize
@@ -3455,7 +3502,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
                  iconSource: "image://theme/graphic-display-blank"
                  opacity: shutdownButton.opacity
                  onClicked: Lipstick.compositor.setDisplayOff()
-@@ -291,6 +293,9 @@
+@@ -291,6 +317,9 @@
                  defaultValue: true
              }
              sourceComponent: MouseArea {
@@ -3465,7 +3512,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
                  width: parent.width
                  height: shortcutsColumn.height
                  onClicked: Lipstick.compositor.topMenuLayer.housekeeping = false
-@@ -336,7 +341,10 @@
+@@ -336,7 +365,10 @@
  
                          clip: settingsButtonItem.y < 0
                          width: parent.width
@@ -3477,7 +3524,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
  
                          function openMenu(menu, item) {
                              if (!topMenu.contextMenu) {
-@@ -383,6 +391,7 @@
+@@ -383,6 +415,7 @@
                              IconButton {
                                  id: settingsButton
  
@@ -3485,7 +3532,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
                                  icon.source: "image://theme/icon-s-setting"
                                  highlighted: down || settingsButtonItem.menuOpen
  
-@@ -397,53 +406,10 @@
+@@ -397,53 +430,10 @@
                                      visible: settingsButton.down
                                  }
  
@@ -3541,7 +3588,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
                          }
  
                          states: State {
-@@ -464,6 +430,92 @@
+@@ -464,6 +454,92 @@
                  }
              }
          }
@@ -3634,3 +3681,220 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenu.qml b/usr/share/li
      }
  
      Connections {
+diff -ruN a/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenuStatusBar.qml b/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenuStatusBar.qml
+--- /dev/null
++++ b/usr/share/lipstick-jolla-home-qt5/topmenu/TopMenuStatusBar.qml
+@@ -0,0 +1,213 @@
++/*
++ * ada-home-sailfish: status bar at the top of the Top menu:
++ * battery, time | camera cutout | date (dd.MM.), network icons.
++ * It's a second copy of the stock StatusBar (the lock screen has one too),
++ * so status bar patches show here as well. The time and date are put into
++ * the copy's icon rows at runtime:
++ * - time: right after the battery. A patch that already puts its clock
++ *   there keeps it; otherwise our own clock goes there and the centred
++ *   stock clock (below the cutout) is hidden in this copy.
++ * - date: first item of the right row, just right of the cutout; short
++ *   (dd.MM.) to leave room for the network icons.
++ * License: BSD-3-Clause, see LICENSE in the ada-home-sailfish project
++ */
++
++import QtQuick 2.6
++import Sailfish.Silica 1.0
++import Sailfish.Lipstick 1.0
++import Nemo.Time 1.0
++import org.nemomobile.lipstick 0.1
++import "../statusarea"
++
++Item {
++    id: root
++
++    // True while the Top menu shows
++    property bool active
++
++    width: parent ? parent.width : 0
++    // Only the icon row is used (the band below the cutout held the centred clock)
++    height: _leftRow
++            ? Math.max(statusBar.baseY + _leftRow.height,
++                       Lipstick.compositor.topmostWindowOrientation === Qt.PortraitOrientation
++                       ? Screen.topCutout.height : 0) + Theme.paddingSmall
++            : statusBar.height
++
++    StatusBar {
++        id: statusBar
++
++        updatesEnabled: root.active
++    }
++
++    // Stock: tapping the status bar hints the Top menu. Here it's already open.
++    MouseArea {
++        anchors.fill: parent
++    }
++
++    property Item _leftRow
++    property Item _rightRow
++    property Item _battery
++    property Item _centreClock
++    property bool _arranged
++
++    // BatteryStatusIndicator (has usbPreparingMode); its parent is the left row
++    function _findBattery(item) {
++        if (!item) {
++            return null
++        }
++        if (item.hasOwnProperty("usbPreparingMode")) {
++            return item
++        }
++        for (var i = 0; i < item.children.length; ++i) {
++            var found = _findBattery(item.children[i])
++            if (found) {
++                return found
++            }
++        }
++        return null
++    }
++
++    function _findClocks(item, result) {
++        if (!item) {
++            return
++        }
++        // ClockItem (Sailfish.Lipstick): has updatesEnabled, time and forceUpdate()
++        if (item.hasOwnProperty("updatesEnabled") && item.hasOwnProperty("time")
++                && typeof item.forceUpdate === "function") {
++            result.push(item)
++        }
++        for (var i = 0; i < item.children.length; ++i) {
++            _findClocks(item.children[i], result)
++        }
++    }
++
++    // Moves every child of row after `after` (all if null) behind `item`.
++    // Row lays out children in list order and new children are appended,
++    // so the later ones are parked in a holder and appended again.
++    function _insert(row, item, after) {
++        item.parent = row
++        var kids = row.children
++        var moving = []
++        var found = !after
++        for (var i = 0; i < kids.length; ++i) {
++            if (found && kids[i] !== item) {
++                moving.push(kids[i])
++            }
++            if (kids[i] === after) {
++                found = true
++            }
++        }
++        for (var j = 0; j < moving.length; ++j) {
++            moving[j].parent = holder
++        }
++        for (var k = 0; k < moving.length; ++k) {
++            moving[k].parent = row
++        }
++    }
++
++    function _arrange() {
++        if (_arranged) {
++            return
++        }
++        _battery = _findBattery(statusBar)
++        if (!_battery || !_battery.parent) {
++            return // a patch rebuilt the status bar: leave it as it is
++        }
++        _leftRow = _battery.parent
++        // The right row: the other Row next to the left one
++        var siblings = _leftRow.parent ? _leftRow.parent.children : []
++        for (var i = 0; i < siblings.length; ++i) {
++            var s = siblings[i]
++            if (s !== _leftRow && s.hasOwnProperty("spacing") && s.hasOwnProperty("layoutDirection")) {
++                _rightRow = s
++            }
++        }
++
++        var clocks = []
++        _findClocks(statusBar, clocks)
++        var rowClock = null
++        for (var c = 0; c < clocks.length; ++c) {
++            if (clocks[c].parent === _leftRow) {
++                rowClock = clocks[c]
++            } else {
++                _centreClock = clocks[c]
++            }
++        }
++        if (!rowClock || !rowClock.visible) {
++            _insert(_leftRow, ownClock, _battery)
++            ownClock.used = true
++        }
++        if (_rightRow) {
++            _insert(_rightRow, dateText, null)
++            dateText.used = true
++        }
++        _arranged = true
++    }
++
++    // Only while shown: `visible` of the patch's clock is only meaningful then
++    onActiveChanged: if (active) arrangeTimer.restart()
++    Component.onCompleted: if (active) arrangeTimer.restart()
++
++    Timer {
++        id: arrangeTimer
++
++        interval: 0
++        onTriggered: root._arrange()
++    }
++
++    Item {
++        id: holder
++
++        visible: false
++    }
++
++    ClockItem {
++        id: ownClock
++
++        property bool used
++
++        parent: holder
++        visible: used
++        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
++        updatesEnabled: root.active
++        color: Theme.primaryColor
++        font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamilyHeading }
++    }
++
++    // The centred stock clock would repeat the time below the cutout
++    Binding {
++        target: root._centreClock
++        property: "visible"
++        value: false
++        when: !!root._centreClock && ownClock.used
++    }
++
++    WallClock {
++        id: wallClock
++
++        enabled: root.active
++        updateFrequency: WallClock.Day
++    }
++
++    Text {
++        id: dateText
++
++        property bool used
++
++        parent: holder
++        visible: used
++        // Hidden (but keeping its width, so the row doesn't jump back and
++        // forth) when more network icons push it into the camera hole,
++        // like stock's privacy icon on the left. No extra gap: on the Jolla
++        // Phone the cutout ends at x 724 and the date fits from x 730.
++        opacity: !root._rightRow
++                 || Lipstick.compositor.topmostWindowOrientation !== Qt.PortraitOrientation
++                 || !Screen.hasCutouts
++                 || root._rightRow.x + x >= Screen.topCutout.x + Screen.topCutout.width
++                 ? 1.0 : 0.0
++        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
++        color: Theme.primaryColor
++        font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamilyHeading }
++        text: Qt.formatDate(wallClock.time, "dd.MM.")
++    }
++}
