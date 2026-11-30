@@ -80,7 +80,7 @@ All values are stored in dconf under `/desktop/lipstick-jolla-home/ada_home/`.
 | | Weather header (on the second page) | On | `weather_header` |
 | | Notifications (Top menu / Second page) | Top menu | `notifications_place` (0 / 1) |
 | Appearance | Text size | 1.0 | `text_scale` |
-| | Bold font | Off | `bold` |
+| | Font weight (Thin / Normal / Bold; replaces the old Bold font switch, which still sets the default) | Normal | `font_weight` (0 / 1 / 2) |
 | | Text shadow (Off / Small / Medium / Large) | Small | `shadow_level` |
 | | Text color (Ambience / Ambience highlight / White / Black) | Ambience | `text_color` |
 | | Hide status bar (on Home; touching Home shows it for a moment) | Off | `hide_status_bar` |

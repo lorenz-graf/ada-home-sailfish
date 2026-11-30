@@ -525,7 +525,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeAppPicker.qml b/usr
 diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml
 --- /dev/null
 +++ b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml
-@@ -0,0 +1,868 @@
+@@ -0,0 +1,877 @@
 +/*
 + * ada-home-sailfish: the Home page.
 + * - Big clock and date. Tap: opens the chosen app (default Clock /
@@ -819,6 +819,12 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/us
 +    ConfigurationValue { id: bottomConfig; key: root._path + "bottom"; defaultValue: false }
 +    ConfigurationValue { id: textScaleConfig; key: root._path + "text_scale"; defaultValue: 1.0 }
 +    ConfigurationValue { id: boldConfig; key: root._path + "bold"; defaultValue: false }
++    // Font weight: 0 = Thin, 1 = Normal, 2 = Bold. Unset: from the old "Bold font" switch.
++    // Sail Sans Pro only ships ExtraLight and Light (the normal weight), so Thin is
++    // the ExtraLight file and Bold is emboldened by the renderer.
++    ConfigurationValue { id: fontWeightConfig; key: root._path + "font_weight"; defaultValue: boldConfig.value ? 2 : 1 }
++    readonly property bool fontBold: fontWeightConfig.value === 2
++    readonly property string fontFamily: fontWeightConfig.value === 0 ? "Sail Sans Pro ExtraLight" : Theme.fontFamily
 +    ConfigurationValue { id: autoKeyboardConfig; key: root._path + "auto_keyboard"; defaultValue: true }
 +    ConfigurationValue { id: shadowLevelConfig; key: root._path + "shadow_level"; defaultValue: 1 }
 +    ConfigurationValue { id: textColorConfig; key: root._path + "text_color"; defaultValue: 0 }
@@ -1168,7 +1174,8 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/us
 +                    updatesEnabled: root.active
 +                    color: homeArea.isPressed("clock") ? root.pressedColor : root.textColor
 +                    font.pixelSize: Theme.fontSizeHuge * 1.5 * root.textScale
-+                    font.bold: boldConfig.value
++                    font.bold: root.fontBold
++                    font.family: root.fontFamily === Theme.fontFamily ? Theme.fontFamilyHeading : root.fontFamily
 +                }
 +            }
 +
@@ -1187,7 +1194,8 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/us
 +                    text: Qt.formatDate(clock.time, "ddd, d MMM")
 +                    color: homeArea.isPressed("date") ? root.pressedColor : root.dimTextColor
 +                    font.pixelSize: Theme.fontSizeMedium * root.textScale
-+                    font.bold: boldConfig.value
++                    font.bold: root.fontBold
++                    font.family: root.fontFamily
 +                }
 +            }
 +        }
@@ -1238,7 +1246,8 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/us
 +                             : slot.label.length > 0 ? root.textColor
 +                             : Qt.rgba(root.dimTextColor.r, root.dimTextColor.g, root.dimTextColor.b, Theme.opacityLow)
 +                        font.pixelSize: Theme.fontSizeLarge * root.textScale
-+                        font.bold: boldConfig.value
++                        font.bold: root.fontBold
++                        font.family: root.fontFamily
 +                        truncationMode: TruncationMode.Fade
 +                    }
 +                }
@@ -1444,7 +1453,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettingsChoice.qml 
 diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml
 --- /dev/null
 +++ b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,302 @@
 +/*
 + * ada-home-sailfish: Home settings (opened by long-pressing empty space).
 + * Values live in dconf under /desktop/lipstick-jolla-home/ada_home/
@@ -1475,6 +1484,8 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml b/usr/
 +    ConfigurationValue { id: bottom; key: settings._path + "bottom"; defaultValue: false }
 +    ConfigurationValue { id: textScale; key: settings._path + "text_scale"; defaultValue: 1.0 }
 +    ConfigurationValue { id: bold; key: settings._path + "bold"; defaultValue: false }
++    // 0 = Thin, 1 = Normal, 2 = Bold; unset: from the old "Bold font" switch
++    ConfigurationValue { id: fontWeight; key: settings._path + "font_weight"; defaultValue: bold.value ? 2 : 1 }
 +    ConfigurationValue { id: autoKeyboard; key: settings._path + "auto_keyboard"; defaultValue: true }
 +    ConfigurationValue { id: shadowLevel; key: settings._path + "shadow_level"; defaultValue: 1 }
 +    ConfigurationValue { id: textColor; key: settings._path + "text_color"; defaultValue: 0 }
@@ -1654,10 +1665,11 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeSettings.qml b/usr/
 +                onStepped: textScale.value = newValue
 +            }
 +
-+            HomeSettingsSwitch {
-+                label: "Bold font"
-+                checked: bold.value
-+                onToggled: bold.value = !bold.value
++            HomeSettingsChoice {
++                label: "Font weight"
++                choices: ["Thin", "Normal", "Bold"]
++                value: fontWeight.value
++                onChosen: fontWeight.value = newValue
 +            }
 +
 +            HomeSettingsChoice {
