@@ -525,7 +525,7 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeAppPicker.qml b/usr
 diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml
 --- /dev/null
 +++ b/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml
-@@ -0,0 +1,877 @@
+@@ -0,0 +1,893 @@
 +/*
 + * ada-home-sailfish: the Home page.
 + * - Big clock and date. Tap: opens the chosen app (default Clock /
@@ -1128,6 +1128,15 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/us
 +                } else {
 +                    root.showHint("Long press to select app")
 +                }
++            } else if (pressedTarget === "" && Lipstick.compositor.multitaskingHome) {
++                // Like stock's tap on the covers page: the App Grid peeks
++                // up. With double tap to lock, wait so a double tap doesn't
++                // show the grid first.
++                if (doubleTapLockConfig.value) {
++                    launcherHintTimer.restart()
++                } else {
++                    Lipstick.compositor.launcherLayer.showHint()
++                }
 +            }
 +        }
 +        onPressAndHold: {
@@ -1145,9 +1154,16 @@ diff -ruN a/usr/share/lipstick-jolla-home-qt5/eventsview/HomeFavourites.qml b/us
 +        // Same as the stock Top menu lock button: display off, then the
 +        // device locks according to the normal lock settings
 +        onDoubleClicked: {
++            launcherHintTimer.stop()
 +            if (pressedTarget === "" && doubleTapLockConfig.value) {
 +                Lipstick.compositor.setDisplayOff()
 +            }
++        }
++
++        Timer {
++            id: launcherHintTimer
++            interval: 300
++            onTriggered: Lipstick.compositor.launcherLayer.showHint()
 +        }
 +
 +        Column {
