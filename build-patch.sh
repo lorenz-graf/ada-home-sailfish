@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")"
 
 NAME=ada-home-sailfish
-VERSION=0.3.5
+VERSION=0.3.6
 OUT=patch/$NAME
 
 rm -rf "$OUT"

@@ -25,6 +25,7 @@ The screenshots use stock Sailfish ambiences; notifications, calendar entries, a
 
 - **Clock and date:** tap opens the clock or calendar app. Long-press chooses which app that is ("Default" = the stock Clock / Calendar).
 - **Apps:** 0–8 slots (default 4) shown as text. An empty slot shows a grey "App". Long-press a slot to choose its app from a searchable list (ignores case, accents and separators; Enter picks the first match). To rename a slot, long-press it, type the new name into the search field and tap **Rename**.
+- **Tap on empty space:** the App Grid peeks up, like a tap on Home in stock Sailfish.
 - **Long-press on empty space:** Settings. While Settings is open, the clock and date stay visible so changes show right away.
 - **Swipe left or right** (not from the screen edge, also when it starts on an app or the clock): opens a configurable app (defaults: right to left = Calculator, left to right = Contacts; "Off" switches to the second page). Swipes from the edge still switch pages as before.
 - **Double tap on empty space:** turns the display off and locks, like the stock Top menu lock button (off by default).
